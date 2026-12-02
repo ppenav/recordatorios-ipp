@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/reminders/{reminderId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function isValidReminder() {
+        let data = request.resource.data;
+        return data.id == reminderId
+          && data.title is string && data.title.size() >= 4
+          && (data.description == null || (data.description is string && data.description.size() <= 200))
+          && data.category in ['WORK', 'PERSONAL', 'HEALTH', 'STUDY']
+          && data.priority in ['HIGH', 'MEDIUM', 'LOW']
+          && data.status in ['PENDING', 'DONE', 'OVERDUE'];
+      }
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && isValidReminder();
+    }
+  }
+}

@@ -2,63 +2,65 @@
 
 Aplicación Android de recordatorios hecha con Kotlin, Jetpack Compose y Material 3.
 
-La versión 3 guarda los recordatorios en Room, las preferencias en DataStore y se sincroniza con un servicio REST mediante Retrofit y OkHttp. Funciona sin conexión: todo cambio se guarda primero en el teléfono y se envía al servicio cuando hay red.
+La versión 4 agrega cuentas de usuario con Firebase Authentication y sincroniza los recordatorios de cada cuenta con Cloud Firestore. Room sigue siendo la fuente local: todo cambio se guarda primero en el teléfono y se envía a Firestore cuando hay red.
 
 ## Requisitos
 
 - Android Studio con el SDK 36 instalado.
 - JDK 17 o superior (el que trae Android Studio sirve).
-- Python 3.10 o superior para el servicio simulado.
 - Un emulador o un teléfono con Android 7.0 (API 24) o superior.
+- Un proyecto de Firebase con Authentication (correo y contraseña) y Cloud Firestore.
 
-## Configuración
+## Configuración de Firebase
 
-La URL del servicio se lee del archivo `api.properties` en la raíz del proyecto. Si no existe, se usa `api.properties.example`.
+1. Registrar en el proyecto de Firebase las dos apps Android: `cl.ipp.recordatorios` y `cl.ipp.recordatorios.dev`.
+2. Descargar `google-services.json` y dejarlo en `app/`.
+3. Publicar en Firestore las reglas de `firebase/firestore.rules`.
 
-```
-cp api.properties.example api.properties
-```
+`google-services.json` está en `.gitignore`.
 
-| Clave | Valor de ejemplo | Uso |
+## Variantes
+
+| Variante | Paquete | Uso |
 |---|---|---|
-| `API_BASE_URL` | `http://10.0.2.2:8080/` | Dirección del servicio. `10.0.2.2` es el computador visto desde el emulador. |
+| `devDebug` | `cl.ipp.recordatorios.dev` | Desarrollo. Muestra en Ajustes la prueba de acceso a otra cuenta. |
+| `prodRelease` | `cl.ipp.recordatorios` | Versión candidata para testers. Firmada, con R8 y recursos reducidos. |
 
-El proyecto no usa credenciales ni tokens. `api.properties` está en `.gitignore` para que cada persona use su propia dirección.
+Las dos variantes se pueden instalar juntas en el mismo teléfono.
 
-## Servicio simulado
+## Firma de la versión release
 
-En `mock-server/server.py` hay un servicio REST sin dependencias externas. Guarda los datos en `mock-server/data.json`.
+La llave no está en el repositorio. Para firmar:
 
-```
-python mock-server/server.py 8080
-```
+1. Copiar `keystore.properties.example` a `keystore.properties`.
+2. Completar la ruta del archivo `.jks`, el alias y las contraseñas.
 
-| Método | Ruta | Respuesta |
-|---|---|---|
-| GET | `/reminders` | Lista de recordatorios |
-| PUT | `/reminders/{id}` | Crea o actualiza el recordatorio con ese id (201 o 200) |
-| DELETE | `/reminders/{id}` | Elimina el recordatorio (204, o 404 si no existe) |
-| PUT | `/_mode/{modo}` | Simula fallas: `ok`, `error500`, `badrequest`, `timeout` |
+`keystore.properties` y los archivos `.jks` están en `.gitignore`. Sin ese archivo, la release se firma con la llave de debug.
 
-Ejemplo para simular un error del servidor y volver a la normalidad:
+## Compilar
 
 ```
-curl -X PUT http://localhost:8080/_mode/error500
-curl -X PUT http://localhost:8080/_mode/ok
+./gradlew testDevDebugUnitTest
+./gradlew connectedDevDebugAndroidTest
+./gradlew assembleProdRelease
+./gradlew bundleProdRelease
 ```
 
-## Compilar y ejecutar
+Los artefactos quedan en:
+
+- `app/build/outputs/apk/prod/release/app-prod-release.apk`
+- `app/build/outputs/bundle/prodRelease/app-prod-release.aab`
+
+## Datos en Firestore
 
 ```
-./gradlew assembleDebug
-./gradlew testDebugUnitTest
+users/{uid}/reminders/{reminderId}
 ```
 
-También se puede abrir la carpeta en Android Studio y presionar Run con el emulador encendido.
+El id del recordatorio es el mismo en Room y en Firestore. Un reintento escribe el mismo documento y no crea copias.
 
-## Probar el modo sin conexión
+## Probar sin conexión
 
-1. Con la app abierta, activar el modo avión del emulador.
-2. Crear o editar un recordatorio: queda marcado como "Pendiente de sincronizar".
+1. Con la app abierta, activar el modo avión.
+2. Crear o editar un recordatorio: queda "Pendiente de sincronizar".
 3. Desactivar el modo avión: la app sincroniza sola y el recordatorio pasa a "Sincronizado".
-4. El registro del servicio muestra un solo PUT por recordatorio, aunque la sincronización se dispare varias veces.

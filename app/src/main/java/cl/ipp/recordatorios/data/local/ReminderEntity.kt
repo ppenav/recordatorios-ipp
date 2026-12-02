@@ -6,9 +6,10 @@ import androidx.room.PrimaryKey
 
 enum class PendingAction { NONE, CREATE, UPDATE, DELETE }
 
-@Entity(tableName = "reminders", indices = [Index("status"), Index("pendingAction")])
+@Entity(tableName = "reminders", indices = [Index("ownerUid"), Index("status"), Index("pendingAction")])
 data class ReminderEntity(
     @PrimaryKey val id: String,
+    val ownerUid: String,
     val title: String,
     val description: String?,
     val category: String,

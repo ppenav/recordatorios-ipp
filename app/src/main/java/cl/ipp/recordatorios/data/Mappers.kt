@@ -36,8 +36,9 @@ fun ReminderEntity.toDto(): ReminderDto = ReminderDto(
     updatedAt = updatedAt
 )
 
-fun ReminderDto.toEntity(): ReminderEntity = ReminderEntity(
+fun ReminderDto.toEntity(ownerUid: String): ReminderEntity = ReminderEntity(
     id = id,
+    ownerUid = ownerUid,
     title = title.trim(),
     description = description?.trim()?.ifEmpty { null },
     category = category,

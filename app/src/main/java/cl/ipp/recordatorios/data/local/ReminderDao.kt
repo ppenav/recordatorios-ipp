@@ -10,17 +10,17 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ReminderDao {
 
-    @Query("SELECT * FROM reminders WHERE isDeleted = 0 AND (:showCompleted OR status != 'DONE') ORDER BY createdAt DESC")
-    fun observeVisible(showCompleted: Boolean): Flow<List<ReminderEntity>>
+    @Query("SELECT * FROM reminders WHERE ownerUid = :uid AND isDeleted = 0 AND (:showCompleted OR status != 'DONE') ORDER BY createdAt DESC")
+    fun observeVisible(uid: String, showCompleted: Boolean): Flow<List<ReminderEntity>>
 
-    @Query("SELECT * FROM reminders WHERE id = :id AND isDeleted = 0")
-    fun observeById(id: String): Flow<ReminderEntity?>
+    @Query("SELECT * FROM reminders WHERE id = :id AND ownerUid = :uid AND isDeleted = 0")
+    fun observeById(uid: String, id: String): Flow<ReminderEntity?>
 
-    @Query("SELECT * FROM reminders WHERE id = :id")
-    suspend fun getById(id: String): ReminderEntity?
+    @Query("SELECT * FROM reminders WHERE id = :id AND ownerUid = :uid")
+    suspend fun getById(uid: String, id: String): ReminderEntity?
 
-    @Query("SELECT * FROM reminders WHERE pendingAction != 'NONE' ORDER BY updatedAt")
-    suspend fun getPending(): List<ReminderEntity>
+    @Query("SELECT * FROM reminders WHERE ownerUid = :uid AND pendingAction != 'NONE' ORDER BY updatedAt")
+    suspend fun getPending(uid: String): List<ReminderEntity>
 
     @Insert
     suspend fun insert(reminder: ReminderEntity)
@@ -31,15 +31,18 @@ interface ReminderDao {
     @Upsert
     suspend fun upsert(reminder: ReminderEntity)
 
-    @Query("DELETE FROM reminders WHERE id = :id")
-    suspend fun deleteById(id: String)
+    @Query("DELETE FROM reminders WHERE id = :id AND ownerUid = :uid")
+    suspend fun deleteById(uid: String, id: String)
 
-    @Query("UPDATE reminders SET syncStatus = 'SYNCED', pendingAction = 'NONE', lastError = NULL WHERE id = :id AND updatedAt = :updatedAt")
-    suspend fun markSynced(id: String, updatedAt: Long): Int
+    @Query("UPDATE reminders SET syncStatus = 'SYNCED', pendingAction = 'NONE', lastError = NULL WHERE id = :id AND ownerUid = :uid AND updatedAt = :updatedAt")
+    suspend fun markSynced(uid: String, id: String, updatedAt: Long): Int
 
-    @Query("UPDATE reminders SET syncStatus = 'FAILED', lastError = :error WHERE id = :id")
-    suspend fun markFailed(id: String, error: String)
+    @Query("UPDATE reminders SET syncStatus = 'FAILED', lastError = :error WHERE id = :id AND ownerUid = :uid")
+    suspend fun markFailed(uid: String, id: String, error: String)
 
-    @Query("DELETE FROM reminders WHERE pendingAction = 'NONE' AND id NOT IN (:remoteIds)")
-    suspend fun deleteSyncedNotIn(remoteIds: List<String>)
+    @Query("DELETE FROM reminders WHERE ownerUid = :uid AND pendingAction = 'NONE' AND id NOT IN (:remoteIds)")
+    suspend fun deleteSyncedNotIn(uid: String, remoteIds: List<String>)
+
+    @Query("DELETE FROM reminders WHERE ownerUid = :uid AND pendingAction = 'NONE'")
+    suspend fun deleteSynced(uid: String)
 }

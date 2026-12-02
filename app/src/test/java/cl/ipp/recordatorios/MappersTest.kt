@@ -30,7 +30,7 @@ class MappersTest {
 
     @Test
     fun dtoSeGuardaComoSincronizadoYLimpio() {
-        val entity = dto.toEntity()
+        val entity = dto.toEntity("u1")
         assertEquals("Control dental", entity.title)
         assertEquals(null, entity.description)
         assertEquals(SyncStatus.SYNCED.name, entity.syncStatus)
@@ -39,7 +39,7 @@ class MappersTest {
 
     @Test
     fun entidadSeConvierteEnModeloDeDominio() {
-        val reminder = dto.toEntity().toDomain()
+        val reminder = dto.toEntity("u1").toDomain()
         assertEquals(Category.Health, reminder.category)
         assertEquals(Priority.High, reminder.priority)
         assertEquals(Status.Pending, reminder.status)
@@ -47,7 +47,7 @@ class MappersTest {
 
     @Test
     fun idaYVueltaConservaElIdentificador() {
-        assertEquals(dto.id, dto.toEntity().toDto().id)
+        assertEquals(dto.id, dto.toEntity("u1").toDto().id)
     }
 
     @Test

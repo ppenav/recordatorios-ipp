@@ -12,7 +12,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +39,8 @@ import cl.ipp.recordatorios.data.preferences.ThemeMode
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel, onVolver: () -> Unit) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val account by viewModel.account.collectAsStateWithLifecycle()
+    val accessTest by viewModel.accessTest.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -57,6 +62,13 @@ fun SettingsScreen(viewModel: SettingsViewModel, onVolver: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            SectionTitle("Cuenta")
+            Text(account?.email.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+            Text("ID de usuario: ${account?.uid.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = viewModel::signOut, modifier = Modifier.fillMaxWidth()) {
+                Text("Cerrar sesión")
+            }
+            HorizontalDivider()
             SectionTitle("Tema")
             ThemeMode.entries.forEach { mode ->
                 OptionRow(
@@ -88,6 +100,25 @@ fun SettingsScreen(viewModel: SettingsViewModel, onVolver: () -> Unit) {
                     selected = preferences.sortOrder == order,
                     onSelect = { viewModel.onSortOrderChange(order) }
                 )
+            }
+            if (viewModel.showAccessTest) {
+                HorizontalDivider()
+                SectionTitle("Prueba de acceso a otra cuenta")
+                OutlinedTextField(
+                    value = accessTest.otherUid,
+                    onValueChange = viewModel::onOtherUidChange,
+                    label = { Text("ID de usuario ajeno") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = viewModel::runAccessTest,
+                    enabled = !accessTest.running && accessTest.otherUid.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (accessTest.running) "Consultando..." else "Intentar leer sus recordatorios")
+                }
+                accessTest.result?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
         }
     }

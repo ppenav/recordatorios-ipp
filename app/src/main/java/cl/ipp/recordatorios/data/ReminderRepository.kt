@@ -22,4 +22,7 @@ interface ReminderRepository {
     suspend fun setStatus(id: String, status: Status)
     suspend fun delete(id: String)
     fun requestSync()
+    suspend fun syncNow(): Boolean
+    suspend fun clearLocalSession()
+    suspend fun tryReadAccount(uid: String): String
 }
